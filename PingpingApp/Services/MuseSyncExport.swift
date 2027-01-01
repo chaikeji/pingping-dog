@@ -10,6 +10,7 @@ struct MuseSyncExport: Codable {
     var careHabits: [HabitDTO]
     var careCycles: [CycleDTO]
     var dogFriends: [FriendDTO]
+    var profile: ProfileDTO?
 
     struct WalkDTO: Codable {
         var id: String; var startDate: String; var endDate: String?
@@ -22,7 +23,8 @@ struct MuseSyncExport: Codable {
     }
     struct HabitDTO: Codable { var id: String; var name: String; var emoji: String; var enabled: Bool; var isAuto: Bool; var sortOrder: Int }
     struct CycleDTO: Codable { var id: String; var type: String; var cycleDays: Int; var lastDoneDate: String? }
-    struct FriendDTO: Codable { var id: String; var name: String; var intimacy: Int; var metDate: String }
+    struct FriendDTO: Codable { var id: String; var name: String; var gender: String; var ageText: String; var intimacy: Int; var metDate: String; var avatarBase64: String?; var modelStatus: String }
+    struct ProfileDTO: Codable { var id: String; var name: String; var breed: String; var birthday: String?; var avatarBase64: String?; var modelStatus: String }
 
     static func makeJSON(context: ModelContext) throws -> Data {
         let iso = ISO8601DateFormatter()
@@ -44,9 +46,12 @@ struct MuseSyncExport: Codable {
             CycleDTO(id: $0.id.uuidString, type: "\($0.type)", cycleDays: $0.cycleDays, lastDoneDate: s($0.lastDoneDate))
         }
         let friends = try context.fetch(FetchDescriptor<DogFriend>()).map {
-            FriendDTO(id: $0.id.uuidString, name: $0.name, intimacy: $0.intimacy, metDate: iso.string(from: $0.metDate))
+            FriendDTO(id: $0.id.uuidString, name: $0.name, gender: $0.gender, ageText: $0.ageText, intimacy: $0.intimacy, metDate: iso.string(from: $0.metDate), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)")
         }
-        let payload = MuseSyncExport(exportedAt: iso.string(from: Date()), walks: walks, dailyLogs: logs, careHabits: habits, careCycles: cycles, dogFriends: friends)
+        let profile = try context.fetch(FetchDescriptor<DogProfile>()).first.map {
+            ProfileDTO(id: $0.id.uuidString, name: $0.name, breed: $0.breed, birthday: s($0.birthday), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)")
+        }
+        let payload = MuseSyncExport(exportedAt: iso.string(from: Date()), walks: walks, dailyLogs: logs, careHabits: habits, careCycles: cycles, dogFriends: friends, profile: profile)
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try enc.encode(payload)
     }
