@@ -15,8 +15,9 @@ struct MuseSyncExport: Codable {
     struct WalkDTO: Codable {
         var id: String; var startDate: String; var endDate: String?
         var durationSeconds: Int; var distanceMeters: Double
-        var peeCount: Int; var poopCount: Int; var meetsDailyGoal: Bool
+        var peeCount: Int; var poopCount: Int; var meetsDailyGoal: Bool; var points: [PointDTO]; var peeSpots: [PointDTO]; var poopSpots: [PointDTO]
     }
+    struct PointDTO: Codable { var latitude: Double; var longitude: Double; var timestamp: String }
     struct DailyLogDTO: Codable {
         var id: String; var date: String; var completedHabitIDs: [String]
         var healthOK: Bool; var cleanOK: Bool; var perfectScore: Int; var sunTier: String
@@ -33,7 +34,10 @@ struct MuseSyncExport: Codable {
         let walks = try context.fetch(FetchDescriptor<WalkRoute>()).map {
             WalkDTO(id: $0.id.uuidString, startDate: iso.string(from: $0.startDate), endDate: s($0.endDate),
                     durationSeconds: $0.durationSeconds, distanceMeters: $0.distanceMeters,
-                    peeCount: $0.peeCount, poopCount: $0.poopCount, meetsDailyGoal: $0.meetsDailyGoal)
+                    peeCount: $0.peeCount, poopCount: $0.poopCount, meetsDailyGoal: $0.meetsDailyGoal,
+                    points: $0.points.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
+                    peeSpots: $0.peeSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
+                    poopSpots: $0.poopSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) })
         }
         let logs = try context.fetch(FetchDescriptor<DailyLog>()).map {
             DailyLogDTO(id: $0.id.uuidString, date: iso.string(from: $0.date),
