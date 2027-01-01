@@ -1,0 +1,60 @@
+import Foundation
+import SwiftData
+
+/// Export all Pingping data as JSON for Muse board import.
+/// Manual share-sheet export; no network, no data leaves device until user shares.
+struct MuseSyncExport: Codable {
+    var exportedAt: String
+    var walks: [WalkDTO]
+    var dailyLogs: [DailyLogDTO]
+    var careHabits: [HabitDTO]
+    var careCycles: [CycleDTO]
+    var dogFriends: [FriendDTO]
+
+    struct WalkDTO: Codable {
+        var id: String; var startDate: String; var endDate: String?
+        var durationSeconds: Int; var distanceMeters: Double
+        var peeCount: Int; var poopCount: Int; var meetsDailyGoal: Bool
+    }
+    struct DailyLogDTO: Codable {
+        var id: String; var date: String; var completedHabitIDs: [String]
+        var healthOK: Bool; var cleanOK: Bool; var perfectScore: Int; var sunTier: String
+    }
+    struct HabitDTO: Codable { var id: String; var name: String; var emoji: String; var enabled: Bool; var isAuto: Bool; var sortOrder: Int }
+    struct CycleDTO: Codable { var id: String; var type: String; var cycleDays: Int; var lastDoneDate: String? }
+    struct FriendDTO: Codable { var id: String; var name: String; var intimacy: Int; var metDate: String }
+
+    static func makeJSON(context: ModelContext) throws -> Data {
+        let iso = ISO8601DateFormatter()
+        func s(_ d: Date?) -> String? { d.map { iso.string(from: $0) } }
+        let walks = try context.fetch(FetchDescriptor<WalkRoute>()).map {
+            WalkDTO(id: $0.id.uuidString, startDate: iso.string(from: $0.startDate), endDate: s($0.endDate),
+                    durationSeconds: $0.durationSeconds, distanceMeters: $0.distanceMeters,
+                    peeCount: $0.peeCount, poopCount: $0.poopCount, meetsDailyGoal: $0.meetsDailyGoal)
+        }
+        let logs = try context.fetch(FetchDescriptor<DailyLog>()).map {
+            DailyLogDTO(id: $0.id.uuidString, date: iso.string(from: $0.date),
+                        completedHabitIDs: $0.completedHabitIDs.map(\.uuidString),
+                        healthOK: $0.healthOK, cleanOK: $0.cleanOK, perfectScore: $0.perfectScore, sunTier: "\($0.sunTier)")
+        }
+        let habits = try context.fetch(FetchDescriptor<CareHabit>()).map {
+            HabitDTO(id: $0.id.uuidString, name: $0.name, emoji: $0.emoji, enabled: $0.enabled, isAuto: $0.isAuto, sortOrder: $0.sortOrder)
+        }
+        let cycles = try context.fetch(FetchDescriptor<CareCycle>()).map {
+            CycleDTO(id: $0.id.uuidString, type: "\($0.type)", cycleDays: $0.cycleDays, lastDoneDate: s($0.lastDoneDate))
+        }
+        let friends = try context.fetch(FetchDescriptor<DogFriend>()).map {
+            FriendDTO(id: $0.id.uuidString, name: $0.name, intimacy: $0.intimacy, metDate: iso.string(from: $0.metDate))
+        }
+        let payload = MuseSyncExport(exportedAt: iso.string(from: Date()), walks: walks, dailyLogs: logs, careHabits: habits, careCycles: cycles, dogFriends: friends)
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try enc.encode(payload)
+    }
+
+    static func exportFileURL(context: ModelContext) throws -> URL {
+        let data = try makeJSON(context: context)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pingping-sync.json")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+}
