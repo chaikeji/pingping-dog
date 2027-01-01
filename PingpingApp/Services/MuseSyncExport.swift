@@ -35,7 +35,7 @@ struct MuseSyncExport: Codable {
             WalkDTO(id: $0.id.uuidString, startDate: iso.string(from: $0.startDate), endDate: s($0.endDate),
                     durationSeconds: $0.durationSeconds, distanceMeters: $0.distanceMeters,
                     peeCount: $0.peeCount, poopCount: $0.poopCount, meetsDailyGoal: $0.meetsDailyGoal,
-                    points: stride(from: 0, to: $0.points.count, by: 2).map { $0.points[$0] }.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
+                    points: $0.points.enumerated().filter { $0.offset % 2 == 0 }.map { PointDTO(latitude: $0.element.latitude, longitude: $0.element.longitude, timestamp: iso.string(from: $0.element.timestamp)) },
                     peeSpots: $0.peeSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
                     poopSpots: $0.poopSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) })
         }
@@ -68,5 +68,3 @@ struct MuseSyncExport: Codable {
         return url
     }
 }
-
-// retrigger build
