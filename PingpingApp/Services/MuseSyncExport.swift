@@ -23,9 +23,10 @@ struct MuseSyncExport: Codable {
     }
     struct HabitDTO: Codable { var id: String; var name: String; var emoji: String; var enabled: Bool; var isAuto: Bool; var sortOrder: Int }
     struct CycleDTO: Codable { var id: String; var type: String; var cycleDays: Int; var lastDoneDate: String? }
-    struct FriendDTO: Codable { var id: String; var name: String; var gender: String; var ageText: String; var intimacy: Int; var metDate: String; var avatarBase64: String?; var modelStatus: String }
-    struct ProfileDTO: Codable { var id: String; var name: String; var breed: String; var birthday: String?; var avatarBase64: String?; var modelStatus: String }
+    struct FriendDTO: Codable { var id: String; var name: String; var gender: String; var ageText: String; var intimacy: Int; var metDate: String; var avatarBase64: String?; var modelStatus: String; var modelBase64: String? }
+    struct ProfileDTO: Codable { var id: String; var name: String; var breed: String; var birthday: String?; var avatarBase64: String?; var modelStatus: String; var modelBase64: String? }
 
+    static func modelB64(_ url: URL?) -> String? { guard let url, let d = try? Data(contentsOf: url) else { return nil }; return d.base64EncodedString() }
     static func makeJSON(context: ModelContext) throws -> Data {
         let iso = ISO8601DateFormatter()
         func s(_ d: Date?) -> String? { d.map { iso.string(from: $0) } }
@@ -46,10 +47,10 @@ struct MuseSyncExport: Codable {
             CycleDTO(id: $0.id.uuidString, type: "\($0.type)", cycleDays: $0.cycleDays, lastDoneDate: s($0.lastDoneDate))
         }
         let friends = try context.fetch(FetchDescriptor<DogFriend>()).map {
-            FriendDTO(id: $0.id.uuidString, name: $0.name, gender: $0.gender, ageText: $0.ageText, intimacy: $0.intimacy, metDate: iso.string(from: $0.metDate), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)")
+            FriendDTO(id: $0.id.uuidString, name: $0.name, gender: $0.gender, ageText: $0.ageText, intimacy: $0.intimacy, metDate: iso.string(from: $0.metDate), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)", modelBase64: modelB64($0.model3DLocalURL))
         }
         let profile = try context.fetch(FetchDescriptor<DogProfile>()).first.map {
-            ProfileDTO(id: $0.id.uuidString, name: $0.name, breed: $0.breed, birthday: s($0.birthday), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)")
+            ProfileDTO(id: $0.id.uuidString, name: $0.name, breed: $0.breed, birthday: s($0.birthday), avatarBase64: $0.avatarData?.base64EncodedString(), modelStatus: "\($0.modelStatus)", modelBase64: modelB64($0.model3DLocalURL))
         }
         let payload = MuseSyncExport(exportedAt: iso.string(from: Date()), walks: walks, dailyLogs: logs, careHabits: habits, careCycles: cycles, dogFriends: friends, profile: profile)
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
