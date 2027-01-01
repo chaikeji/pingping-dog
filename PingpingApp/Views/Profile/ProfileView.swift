@@ -39,7 +39,6 @@ struct ProfileView: View {
                 VStack(spacing: 0) {
                     NotificationStrip()
                         .padding(.horizontal, 8)
-                    MuseExportButton().padding(.top, 4)
                         .padding(.top, 8)
 
                     HStack {
