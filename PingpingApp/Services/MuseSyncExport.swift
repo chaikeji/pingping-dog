@@ -27,7 +27,7 @@ struct MuseSyncExport: Codable {
     struct FriendDTO: Codable { var id: String; var name: String; var gender: String; var ageText: String; var intimacy: Int; var metDate: String; var avatarBase64: String?; var modelStatus: String; var modelBase64: String? }
     struct ProfileDTO: Codable { var id: String; var name: String; var breed: String; var birthday: String?; var avatarBase64: String?; var modelStatus: String; var modelBase64: String? }
 
-    static func modelB64(_ url: URL?) -> String? { guard let url, let d = try? Data(contentsOf: url) else { return nil }; return d.base64EncodedString() }
+    static func modelB64(_ url: URL?) -> String? { guard let u = ModelStorage.resolve(url), let d = try? Data(contentsOf: u) else { return nil }; return d.base64EncodedString() }
     static func makeJSON(context: ModelContext) throws -> Data {
         let iso = ISO8601DateFormatter()
         func s(_ d: Date?) -> String? { d.map { iso.string(from: $0) } }
@@ -35,7 +35,7 @@ struct MuseSyncExport: Codable {
             WalkDTO(id: $0.id.uuidString, startDate: iso.string(from: $0.startDate), endDate: s($0.endDate),
                     durationSeconds: $0.durationSeconds, distanceMeters: $0.distanceMeters,
                     peeCount: $0.peeCount, poopCount: $0.poopCount, meetsDailyGoal: $0.meetsDailyGoal,
-                    points: $0.points.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
+                    points: stride(from: 0, to: $0.points.count, by: 2).map { $0.points[$0] }.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
                     peeSpots: $0.peeSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) },
                     poopSpots: $0.poopSpots.map { PointDTO(latitude: $0.latitude, longitude: $0.longitude, timestamp: iso.string(from: $0.timestamp)) })
         }
