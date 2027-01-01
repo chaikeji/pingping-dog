@@ -44,6 +44,7 @@ struct PerfectDaySettingsView: View {
                 conditionsSection
                 habitsSection
                 diagnosticsSection
+                Section("数据同步") { MuseExportButton() }
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
